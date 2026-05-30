@@ -4,6 +4,10 @@ config_version=5
 config/name="Genesis"
 config/features=PackedStringArray("4.6", "GL Compatibility")
 
+[autoload]
+
+GameState="*res://scripts/game_state.gd"
+
 [rendering]
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"

@@ -3,6 +3,7 @@ extends SceneTree
 const NumberFormatS = preload("res://scripts/number_format.gd")
 const EconomyS = preload("res://scripts/economy.gd")
 const GameDataS = preload("res://scripts/game_data.gd")
+const GameStateS = preload("res://scripts/game_state.gd")
 
 var _checks := 0
 var _failures := 0
@@ -59,8 +60,24 @@ func _test_game_data() -> void:
 			ok = false
 	_check(ok, "all generators reference valid resources")
 
+func _test_buy() -> void:
+	var gs = GameStateS.new()
+	gs.init_state()
+	_check(_approx(gs.resources["energy"], 10.0), "starts with 10 energy")
+	_check(gs.owned["fluctuation"] == 0, "starts with 0 fluctuations")
+	_check(_approx(gs.cost_of("fluctuation"), 10.0), "first fluctuation costs 10")
+	_check(gs.can_buy("fluctuation"), "can buy first fluctuation")
+	_check(gs.buy("fluctuation") == true, "buy succeeds")
+	_check(gs.owned["fluctuation"] == 1, "now owns 1")
+	_check(_approx(gs.resources["energy"], 0.0), "energy spent")
+	_check(_approx(gs.cost_of("fluctuation"), 11.5), "next costs 11.5")
+	_check(gs.can_buy("fluctuation") == false, "cannot afford next")
+	_check(gs.buy("fluctuation") == false, "buy fails when unaffordable")
+	gs.free()
+
 func _run_all() -> void:
 	_test_number_format()
 	_test_cost()
 	_test_output()
 	_test_game_data()
+	_test_buy()

@@ -1,0 +1,110 @@
+extends Node
+
+const GameData = preload("res://scripts/game_data.gd")
+const Economy = preload("res://scripts/economy.gd")
+
+signal resources_changed
+signal owned_changed
+signal era_advanced(era_index)
+
+const BASE_ENERGY_RATE := 0.5
+const SAVE_PATH := "user://genesis_save.json"
+const AUTOSAVE_INTERVAL := 10.0
+
+var resources := {}
+var owned := {}
+var current_era := 0
+var _autosave_t := 0.0
+
+func _ready() -> void:
+	init_state()
+	load_game()
+
+func init_state() -> void:
+	resources = {}
+	for r in GameData.RESOURCES:
+		resources[r["id"]] = 0.0
+	resources["energy"] = 10.0
+	owned = {}
+	for g in GameData.GENERATORS:
+		owned[g["id"]] = 0
+	current_era = 0
+
+func _process(delta: float) -> void:
+	tick(delta)
+	_autosave_t += delta
+	if _autosave_t >= AUTOSAVE_INTERVAL:
+		_autosave_t = 0.0
+		save_game()
+
+func tick(delta: float) -> void:
+	resources["energy"] += BASE_ENERGY_RATE * delta
+	for g in GameData.GENERATORS:
+		var n: int = owned[g["id"]]
+		if n > 0:
+			resources[g["produces"]] += Economy.generator_output(g["base_rate"], n) * delta
+	resources_changed.emit()
+
+func cost_of(generator_id: String) -> float:
+	var g := GameData.get_generator(generator_id)
+	return Economy.cost(g["base_cost"], g["cost_growth"], owned[generator_id])
+
+func can_buy(generator_id: String) -> bool:
+	var g := GameData.get_generator(generator_id)
+	return resources[g["cost_resource"]] >= cost_of(generator_id)
+
+func buy(generator_id: String) -> bool:
+	if not can_buy(generator_id):
+		return false
+	var g := GameData.get_generator(generator_id)
+	resources[g["cost_resource"]] -= cost_of(generator_id)
+	owned[generator_id] += 1
+	owned_changed.emit()
+	resources_changed.emit()
+	return true
+
+func can_advance_era() -> bool:
+	var era := GameData.get_era(current_era)
+	if era["advance_resource"] == "":
+		return false
+	return resources[era["advance_resource"]] >= era["advance_amount"]
+
+func advance_era() -> bool:
+	if not can_advance_era():
+		return false
+	current_era += 1
+	era_advanced.emit(current_era)
+	return true
+
+func save_game() -> void:
+	_save_to(SAVE_PATH)
+
+func load_game() -> void:
+	_load_from(SAVE_PATH)
+
+func _save_to(path: String) -> void:
+	var data := {"resources": resources, "owned": owned, "current_era": current_era}
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	if f == null:
+		return
+	f.store_string(JSON.stringify(data))
+	f.close()
+
+func _load_from(path: String) -> void:
+	if not FileAccess.file_exists(path):
+		return
+	var f := FileAccess.open(path, FileAccess.READ)
+	if f == null:
+		return
+	var text := f.get_as_text()
+	f.close()
+	var parsed = JSON.parse_string(text)
+	if typeof(parsed) != TYPE_DICTIONARY:
+		return
+	for k in parsed.get("resources", {}):
+		if resources.has(k):
+			resources[k] = float(parsed["resources"][k])
+	for k in parsed.get("owned", {}):
+		if owned.has(k):
+			owned[k] = int(parsed["owned"][k])
+	current_era = int(parsed.get("current_era", 0))
