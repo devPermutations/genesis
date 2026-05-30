@@ -632,7 +632,7 @@ func _run_all() -> void:
 
 Run: `"$GODOT" --headless --path . --script tests/run_tests.gd`
 Expected: 2 new tests run; before any fix they would fail — but since `tick`/`advance_era` already exist from Task 6, confirm they PASS. If they fail, the bug is in Task 6 code; fix there.
-Expected after confirming: `37 checks, 0 failures`.
+Expected after confirming: `38 checks, 0 failures`.
 
 > This task is verification-first: the implementation already exists. If the math assertions fail, fix `tick`/`advance_era` in `game_state.gd` until green.
 
@@ -690,7 +690,7 @@ func _run_all() -> void:
 - [ ] **Step 2: Run to verify it passes**
 
 Run: `"$GODOT" --headless --path . --script tests/run_tests.gd`
-Expected: `41 checks, 0 failures`, exit 0. (Implementation exists from Task 6; if a check fails, fix `_save_to`/`_load_from`.)
+Expected: `42 checks, 0 failures`, exit 0. (Implementation exists from Task 6; if a check fails, fix `_save_to`/`_load_from`.)
 
 - [ ] **Step 3: Commit**
 
