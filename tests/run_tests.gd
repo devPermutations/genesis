@@ -35,6 +35,13 @@ func _test_cost() -> void:
 	_check(_approx(EconomyS.cost(10.0, 1.15, 1), 11.5), "cost owned 1")
 	_check(_approx(EconomyS.cost(100.0, 1.5, 2), 225.0), "cost owned 2")
 
+func _test_output() -> void:
+	_check(_approx(EconomyS.generator_output(0.2, 0), 0.0), "output owned 0")
+	_check(_approx(EconomyS.generator_output(0.2, 5), 1.0), "output owned 5")
+	var gens := [{"base_rate": 0.2, "owned": 5}, {"base_rate": 1.0, "owned": 2}]
+	_check(_approx(EconomyS.total_output(gens), 3.0), "total output sums")
+
 func _run_all() -> void:
 	_test_number_format()
 	_test_cost()
+	_test_output()
