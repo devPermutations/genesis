@@ -756,8 +756,8 @@ func _refresh() -> void:
 	var g := GameData.get_generator(_id)
 	var owned: int = GameState.owned[_id]
 	var cost := GameState.cost_of(_id)
-	var produces := GameData.get_resource(g["produces"])["name"]
-	var cost_res := GameData.get_resource(g["cost_resource"])["name"]
+	var produces: String = GameData.get_resource(g["produces"])["name"]
+	var cost_res: String = GameData.get_resource(g["cost_resource"])["name"]
 	_name_label.text = "%s  (x%d)   +%s %s/s" % [g["name"], owned, str(g["base_rate"]), produces]
 	_buy_button.text = "Buy: %s %s" % [NumberFormat.format(cost), cost_res]
 	_buy_button.disabled = not GameState.can_buy(_id)
