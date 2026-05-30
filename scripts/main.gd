@@ -77,5 +77,5 @@ func _refresh_rows_visibility() -> void:
 		_rows[g["id"]].visible = g["era"] <= GameState.current_era
 
 func _on_advance_pressed() -> void:
+	# advance_era() emits era_advanced -> _on_era_advanced, which refreshes the UI.
 	GameState.advance_era()
-	_on_resources_changed()
