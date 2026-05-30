@@ -2,6 +2,7 @@ extends SceneTree
 
 const NumberFormatS = preload("res://scripts/number_format.gd")
 const EconomyS = preload("res://scripts/economy.gd")
+const GameDataS = preload("res://scripts/game_data.gd")
 
 var _checks := 0
 var _failures := 0
@@ -41,7 +42,25 @@ func _test_output() -> void:
 	var gens := [{"base_rate": 0.2, "owned": 5}, {"base_rate": 1.0, "owned": 2}]
 	_check(_approx(EconomyS.total_output(gens), 3.0), "total output sums")
 
+func _test_game_data() -> void:
+	_check(GameDataS.ERAS.size() == 5, "five eras")
+	_check(GameDataS.get_era(0)["name"] == "Big Bang", "era 0 name")
+	_check(GameDataS.get_era(4)["advance_resource"] == "", "last era has no gate")
+	_check(GameDataS.get_generator("fluctuation")["produces"] == "energy", "fluctuation produces energy")
+	_check(GameDataS.get_generator("nope").is_empty(), "missing generator -> empty")
+	_check(GameDataS.get_resource("energy")["name"] == "Energy", "energy resource name")
+	# Data integrity: every generator references valid resources
+	var res_ids := []
+	for r in GameDataS.RESOURCES:
+		res_ids.append(r["id"])
+	var ok := true
+	for g in GameDataS.GENERATORS:
+		if not (g["produces"] in res_ids) or not (g["cost_resource"] in res_ids):
+			ok = false
+	_check(ok, "all generators reference valid resources")
+
 func _run_all() -> void:
 	_test_number_format()
 	_test_cost()
 	_test_output()
+	_test_game_data()
