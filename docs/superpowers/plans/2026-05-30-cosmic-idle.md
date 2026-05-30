@@ -992,13 +992,24 @@ git commit -m "Add per-era animated particle centerpiece"
 - Create: `export_presets.cfg`
 - Create (build output): `build/` (gitignored)
 
-- [ ] **Step 1: Ensure Web export templates are installed**
+- [x] **Step 1: Install the standard (non-mono) build + Web export templates**
 
-In the Godot editor: **Editor → Manage Export Templates → Download and Install** (matches 4.6.3). This is a one-time prerequisite; without it, web export fails with "Template file not found."
+**CONFIRMED:** the mono editor build refuses Web export *even with zero C#* — it errors with
+`Exporting to Web is currently not supported in Godot 4 when using C#/.NET ... If this project does not use C#, use a non-C# editor build to export the project.`
+So Web export requires the **standard, non-mono Godot 4.6.3** build. The project is pure GDScript, so it loads in that build unchanged.
 
-> Mono-build caveat: the mono editor may refuse a Web preset only when the project contains C#. This project has **zero C#**, so the standard GDScript web template applies. If the mono build still blocks Web export, the fallback is to install the standard (non-mono) Godot 4.6.3 build and export this same project with it (it's pure GDScript, so it loads unchanged).
+Installed during execution:
+- Standard editor: `C:/Users/iorda/Projects/games/Godot/standard/Godot_v4.6.3-stable_win64_console.exe`
+  (from `https://github.com/godotengine/godot/releases/download/4.6.3-stable/Godot_v4.6.3-stable_win64.exe.zip`)
+- Web export templates extracted into `%APPDATA%/Godot/export_templates/4.6.3.stable/`
+  (the `web_*.zip` files + `version.txt` from `Godot_v4.6.3-stable_export_templates.tpz`)
 
-- [ ] **Step 2: Create `export_presets.cfg`**
+Define the standard-build exe for the export step:
+```bash
+STD="C:/Users/iorda/Projects/games/Godot/standard/Godot_v4.6.3-stable_win64_console.exe"
+```
+
+- [x] **Step 2: Create `export_presets.cfg`**
 
 ```ini
 [preset.0]
@@ -1034,34 +1045,53 @@ html/experimental_virtual_keyboard=false
 progressive_web_app/enabled=false
 ```
 
-- [ ] **Step 3: Export the web build**
+- [x] **Step 3: Export the web build (with the STANDARD build, not mono)**
 
 ```bash
 mkdir -p build
-"$GODOT" --headless --path . --export-release "Web" build/index.html
+"$STD" --headless --path . --export-release "Web" build/index.html
 ```
-Expected: `build/` now contains `index.html`, `index.js`, `index.wasm`, `index.pck`. No error output.
+Result: `build/` contains `index.html`, `index.js`, `index.wasm` (~37 MB), `index.pck`, plus icon/worklet files. No errors.
 
-- [ ] **Step 4: Serve the build** (browsers block WASM over `file://`; a local server with COOP/COEP headers is required for Godot 4 threads, but the default GL Compatibility single-thread build serves fine over plain HTTP):
+- [x] **Step 4: Serve the build with COOP/COEP headers**
 
+Godot 4 web builds need cross-origin isolation headers, which `python -m http.server` does NOT send (the canvas can fail to boot without them). Use this tiny header-setting server instead (saved to a temp path, not committed):
+
+```python
+# serve_web.py — run:  python serve_web.py <build-dir>
+import http.server, socketserver, sys
+PORT = 8060
+DIRECTORY = sys.argv[1] if len(sys.argv) > 1 else "."
+class Handler(http.server.SimpleHTTPRequestHandler):
+    def __init__(self, *a, **k):
+        super().__init__(*a, directory=DIRECTORY, **k)
+    def end_headers(self):
+        self.send_header("Cross-Origin-Opener-Policy", "same-origin")
+        self.send_header("Cross-Origin-Embedder-Policy", "require-corp")
+        self.send_header("Cross-Origin-Resource-Policy", "cross-origin")
+        super().end_headers()
+with socketserver.TCPServer(("127.0.0.1", PORT), Handler) as httpd:
+    httpd.serve_forever()
+```
 ```bash
-cd build && python -m http.server 8060
+python serve_web.py "$(pwd)/build"
 ```
-Leave this running. The game is at `http://localhost:8060/`.
+The game is at `http://127.0.0.1:8060/`. (Note: the autosave persists to the browser's IndexedDB `/userfs`; to reset, delete that IndexedDB store.)
 
-- [ ] **Step 5: Verify in the browser**
+- [x] **Step 5: Verify in the browser** — VERIFIED via Playwright MCP
 
-Open `http://localhost:8060/` and confirm:
-- The canvas loads (no stuck progress bar, no console errors).
-- Energy counter rises on its own (baseline trickle).
-- Buying a Quantum Fluctuation lowers Energy and raises the Energy/s.
-- At 500 Energy the "Advance Era" button enables; clicking it reveals Particle Soup generators and changes the centerpiece visuals.
+Confirmed at `http://127.0.0.1:8060/`:
+- Canvas boots (Godot v4.6.3 + WebGL 2.0 context), **zero console errors**.
+- Fresh start shows Energy 10, both generators `(x0)`, Quantum Fluctuation buy enabled at 10 Energy.
+- Energy rises on its own from the baseline trickle (10 → 17.4 over ~15 s).
+- Clicking the in-canvas Buy button: Quantum Fluctuation `(x0)→(x1)`, cost scaled `10 → 11.5`, Energy deducted. (Godot renders UI to the canvas, so the click is a `pointerdown/up` + `mousedown/up` dispatched at the button's pixel coordinates.)
+- Era advancement enables at 500 Energy — logic covered by passing unit tests + error-free signal wiring (not idled out in-browser).
 
-> An agent can verify this with the Playwright MCP: `browser_navigate` to the URL, wait a few seconds, `browser_take_screenshot`, and `browser_console_messages` to confirm no errors.
+> Reset between runs: delete the `/userfs` IndexedDB store (the autosave target), or it restores the prior session.
 
-- [ ] **Step 6: Ignore build output and commit the preset**
+- [x] **Step 6: Build output ignored; preset committed**
 
-Append to `.gitignore` (if not already present): `build/` is already ignored from Task 0 setup; confirm. Then:
+`build/` is gitignored (Task 1 setup). The preset is committed:
 
 ```bash
 git add export_presets.cfg
