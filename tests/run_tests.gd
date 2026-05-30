@@ -75,9 +75,37 @@ func _test_buy() -> void:
 	_check(gs.buy("fluctuation") == false, "buy fails when unaffordable")
 	gs.free()
 
+func _test_tick() -> void:
+	var gs = GameStateS.new()
+	gs.init_state()
+	# baseline energy only, no generators
+	gs.tick(1.0)
+	_check(_approx(gs.resources["energy"], 10.5), "baseline adds 0.5/s")
+	# with two fluctuations (0.2/s each) over 2s = 0.8 energy, plus baseline 1.0
+	gs.init_state()
+	gs.owned["fluctuation"] = 2
+	gs.tick(2.0)
+	_check(_approx(gs.resources["energy"], 10.0 + 1.0 + 0.8), "generators + baseline accumulate")
+	gs.free()
+
+func _test_advance_era() -> void:
+	var gs = GameStateS.new()
+	gs.init_state()
+	_check(gs.can_advance_era() == false, "cannot advance without gate met")
+	gs.resources["energy"] = 500.0
+	_check(gs.can_advance_era() == true, "gate met at 500 energy")
+	_check(gs.advance_era() == true, "advance succeeds")
+	_check(gs.current_era == 1, "now in era 1")
+	# era 4 is terminal
+	gs.current_era = 4
+	_check(gs.can_advance_era() == false, "last era cannot advance")
+	gs.free()
+
 func _run_all() -> void:
 	_test_number_format()
 	_test_cost()
 	_test_output()
 	_test_game_data()
 	_test_buy()
+	_test_tick()
+	_test_advance_era()
