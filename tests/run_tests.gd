@@ -1,5 +1,7 @@
 extends SceneTree
 
+const NumberFormatS = preload("res://scripts/number_format.gd")
+
 var _checks := 0
 var _failures := 0
 
@@ -17,5 +19,15 @@ func _check(cond: bool, msg: String) -> void:
 func _approx(a: float, b: float, eps := 0.0001) -> bool:
 	return abs(a - b) < eps
 
+func _test_number_format() -> void:
+	_check(NumberFormatS.format(0.0) == "0", "0 -> 0")
+	_check(NumberFormatS.format(42.0) == "42", "42 -> 42")
+	_check(NumberFormatS.format(999.0) == "999", "999 -> 999")
+	_check(NumberFormatS.format(12.5) == "12.5", "12.5 -> 12.5")
+	_check(NumberFormatS.format(1000.0) == "1.00K", "1000 -> 1.00K")
+	_check(NumberFormatS.format(1500.0) == "1.50K", "1500 -> 1.50K")
+	_check(NumberFormatS.format(2000000.0) == "2.00M", "2e6 -> 2.00M")
+	_check(NumberFormatS.format(3500000000.0) == "3.50B", "3.5e9 -> 3.50B")
+
 func _run_all() -> void:
-	pass
+	_test_number_format()
