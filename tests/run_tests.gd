@@ -1,6 +1,7 @@
 extends SceneTree
 
 const NumberFormatS = preload("res://scripts/number_format.gd")
+const EconomyS = preload("res://scripts/economy.gd")
 
 var _checks := 0
 var _failures := 0
@@ -29,5 +30,11 @@ func _test_number_format() -> void:
 	_check(NumberFormatS.format(2000000.0) == "2.00M", "2e6 -> 2.00M")
 	_check(NumberFormatS.format(3500000000.0) == "3.50B", "3.5e9 -> 3.50B")
 
+func _test_cost() -> void:
+	_check(_approx(EconomyS.cost(10.0, 1.15, 0), 10.0), "cost owned 0")
+	_check(_approx(EconomyS.cost(10.0, 1.15, 1), 11.5), "cost owned 1")
+	_check(_approx(EconomyS.cost(100.0, 1.5, 2), 225.0), "cost owned 2")
+
 func _run_all() -> void:
 	_test_number_format()
+	_test_cost()
