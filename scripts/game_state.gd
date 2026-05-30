@@ -107,4 +107,4 @@ func _load_from(path: String) -> void:
 	for k in parsed.get("owned", {}):
 		if owned.has(k):
 			owned[k] = int(parsed["owned"][k])
-	current_era = int(parsed.get("current_era", 0))
+	current_era = clampi(int(parsed.get("current_era", 0)), 0, GameData.ERAS.size() - 1)

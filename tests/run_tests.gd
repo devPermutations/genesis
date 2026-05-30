@@ -121,6 +121,9 @@ func _test_save_load() -> void:
 	gs3._load_from("user://does_not_exist_12345.json")
 	_check(_approx(gs3.resources["energy"], 10.0), "missing file keeps init state")
 	gs.free(); gs2.free(); gs3.free()
+	var d := DirAccess.open("user://")
+	if d:
+		d.remove("test_save_tmp.json")
 
 func _run_all() -> void:
 	_test_number_format()
