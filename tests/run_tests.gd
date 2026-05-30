@@ -101,6 +101,27 @@ func _test_advance_era() -> void:
 	_check(gs.can_advance_era() == false, "last era cannot advance")
 	gs.free()
 
+func _test_save_load() -> void:
+	var tmp := "user://test_save_tmp.json"
+	var gs = GameStateS.new()
+	gs.init_state()
+	gs.owned["fluctuation"] = 5
+	gs.resources["energy"] = 1234.0
+	gs.current_era = 2
+	gs._save_to(tmp)
+	var gs2 = GameStateS.new()
+	gs2.init_state()
+	gs2._load_from(tmp)
+	_check(gs2.owned["fluctuation"] == 5, "owned restored")
+	_check(_approx(gs2.resources["energy"], 1234.0), "energy restored")
+	_check(gs2.current_era == 2, "era restored")
+	# loading a missing file is a no-op (keeps init state)
+	var gs3 = GameStateS.new()
+	gs3.init_state()
+	gs3._load_from("user://does_not_exist_12345.json")
+	_check(_approx(gs3.resources["energy"], 10.0), "missing file keeps init state")
+	gs.free(); gs2.free(); gs3.free()
+
 func _run_all() -> void:
 	_test_number_format()
 	_test_cost()
@@ -109,3 +130,4 @@ func _run_all() -> void:
 	_test_buy()
 	_test_tick()
 	_test_advance_era()
+	_test_save_load()
