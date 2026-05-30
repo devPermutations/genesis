@@ -4,6 +4,9 @@
 build/
 *.tmp
 
+# ir knowledge-graph local database (use `ir snapshot` to back up)
+.ir/
+
 # OS
 Thumbs.db
 .DS_Store
