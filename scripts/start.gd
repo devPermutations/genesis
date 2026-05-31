@@ -1,36 +1,32 @@
 extends Control
 
-# Big Bang title screen: a one-shot particle explosion from the singularity that
-# settles into a drifting hot-plasma mist, with the title + Begin fading in.
+# Big Bang opening: a flash at the singularity, then hyperinflation erupts a
+# semi-liquid plasma outward (the `expand` shader uniform driven 0 -> 1), which
+# settles into churning quantum-foam. Title + Begin fade in over it.
 
 const CosmicTheme = preload("res://scripts/cosmic_theme.gd")
 const SERIF := preload("res://fonts/InstrumentSerif-Regular.ttf")
+const PLASMA_SHADER := preload("res://shaders/plasma.gdshader")
 
 var _bg: TextureRect
-var _plasma: CPUParticles2D
+var _plasma: ColorRect
+var _mat: ShaderMaterial
 var _flash: Sprite2D
-var _explosion: CPUParticles2D
 var _content: VBoxContainer
 
 func _ready() -> void:
 	theme = CosmicTheme.build()
 	set_anchors_preset(Control.PRESET_FULL_RECT)
-	var soft := _soft_texture(64)
 
 	_add_background()
-	_plasma = _make_plasma(soft)
-	add_child(_plasma)
-	_flash = _make_flash(soft)
+	_add_plasma()
+	_flash = _make_flash(_soft_texture(64))
 	add_child(_flash)
-	_explosion = _make_explosion(soft)
-	add_child(_explosion)
 	_build_content()
 
-	resized.connect(_reposition)
-	_reposition()
+	resized.connect(_on_resized)
+	_on_resized()
 	_run_sequence()
-
-# --- visuals --------------------------------------------------------------
 
 func _add_background() -> void:
 	var g := Gradient.new()
@@ -48,7 +44,19 @@ func _add_background() -> void:
 	_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_bg)
 
-# Soft round particle (white core fading to transparent) so bursts/mist look glowing.
+func _add_plasma() -> void:
+	_mat = ShaderMaterial.new()
+	_mat.shader = PLASMA_SHADER
+	_mat.set_shader_parameter("expand", 0.04)   # start as a singularity
+	_mat.set_shader_parameter("churn", 1.0)
+	_mat.set_shader_parameter("heat", 1.0)
+	_mat.set_shader_parameter("seed", randf() * 100.0)
+	_plasma = ColorRect.new()
+	_plasma.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_plasma.material = _mat
+	_plasma.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_plasma)
+
 func _soft_texture(s: int) -> Texture2D:
 	var g := Gradient.new()
 	g.offsets = PackedFloat32Array([0.0, 0.35, 1.0])
@@ -65,55 +73,9 @@ func _soft_texture(s: int) -> Texture2D:
 func _make_flash(tex: Texture2D) -> Sprite2D:
 	var f := Sprite2D.new()
 	f.texture = tex
-	f.modulate = Color(1, 1, 0.95, 0.0)
-	f.scale = Vector2(3, 3)
+	f.modulate = Color(1, 1, 0.96, 0.0)
+	f.scale = Vector2(2, 2)
 	return f
-
-func _make_explosion(tex: Texture2D) -> CPUParticles2D:
-	var p := CPUParticles2D.new()
-	p.texture = tex
-	p.emitting = false
-	p.one_shot = true
-	p.explosiveness = 1.0
-	p.amount = 260
-	p.lifetime = 2.6
-	p.direction = Vector2.ZERO
-	p.spread = 180.0
-	p.gravity = Vector2.ZERO
-	p.initial_velocity_min = 180.0
-	p.initial_velocity_max = 560.0
-	p.damping_min = 40.0
-	p.damping_max = 95.0
-	p.scale_amount_min = 2.5
-	p.scale_amount_max = 7.0
-	var ramp := Gradient.new()
-	ramp.offsets = PackedFloat32Array([0.0, 0.25, 1.0])
-	ramp.colors = PackedColorArray([Color(1, 1, 0.93, 1.0), Color(1, 0.55, 0.2, 0.9), Color(0.75, 0.2, 0.45, 0.0)])
-	p.color_ramp = ramp
-	return p
-
-func _make_plasma(tex: Texture2D) -> CPUParticles2D:
-	var p := CPUParticles2D.new()
-	p.texture = tex
-	p.emitting = false
-	p.amount = 55
-	p.lifetime = 3.6
-	p.explosiveness = 0.0
-	p.direction = Vector2.ZERO
-	p.spread = 180.0
-	p.gravity = Vector2.ZERO
-	p.initial_velocity_min = 8.0
-	p.initial_velocity_max = 26.0
-	p.scale_amount_min = 5.0
-	p.scale_amount_max = 13.0
-	p.emission_shape = CPUParticles2D.EMISSION_SHAPE_SPHERE
-	p.emission_sphere_radius = 80.0
-	var ramp := Gradient.new()
-	ramp.offsets = PackedFloat32Array([0.0, 0.4, 1.0])
-	ramp.colors = PackedColorArray([Color(1, 0.62, 0.32, 0.0), Color(1, 0.45, 0.32, 0.11), Color(0.55, 0.3, 0.7, 0.0)])
-	p.color_ramp = ramp
-	p.modulate = Color(1, 1, 1, 0.0)
-	return p
 
 func _build_content() -> void:
 	_content = VBoxContainer.new()
@@ -130,13 +92,17 @@ func _build_content() -> void:
 	title.add_theme_font_override("font", SERIF)
 	title.add_theme_font_size_override("font_size", 104)
 	title.add_theme_color_override("font_color", CosmicTheme.INK)
+	title.add_theme_constant_override("outline_size", 10)
+	title.add_theme_color_override("font_outline_color", Color(0.02, 0.0, 0.04, 0.85))
 	_content.add_child(title)
 
 	var tag := Label.new()
 	tag.text = "FROM SINGULARITY TO STARLIGHT"
 	tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	tag.add_theme_color_override("font_color", CosmicTheme.DIM)
+	tag.add_theme_color_override("font_color", CosmicTheme.INK)
 	tag.add_theme_font_size_override("font_size", 13)
+	tag.add_theme_constant_override("outline_size", 6)
+	tag.add_theme_color_override("font_outline_color", Color(0.02, 0.0, 0.04, 0.8))
 	_content.add_child(tag)
 
 	var spacer := Control.new()
@@ -149,34 +115,27 @@ func _build_content() -> void:
 	begin.pressed.connect(_on_begin)
 	_content.add_child(begin)
 
-# --- layout & sequence ----------------------------------------------------
-
-func _reposition() -> void:
-	var c := size * 0.5
-	if _plasma:
-		_plasma.position = c
-	if _explosion:
-		_explosion.position = c
+func _on_resized() -> void:
+	if _mat:
+		_mat.set_shader_parameter("field", size)
 	if _flash:
-		_flash.position = c
+		_flash.position = size * 0.5
 
 func _run_sequence() -> void:
-	# t0: the bang — flash + explosion burst
-	_explosion.emitting = true
+	# t0: the bang — a bright flash at the singularity.
 	var fl := create_tween()
-	fl.tween_property(_flash, "modulate:a", 0.9, 0.08)
-	fl.tween_property(_flash, "modulate:a", 0.0, 0.9)
-	create_tween().tween_property(_flash, "scale", Vector2(16, 16), 1.0).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	fl.tween_property(_flash, "modulate:a", 1.0, 0.06)
+	fl.tween_property(_flash, "modulate:a", 0.0, 1.1)
+	create_tween().tween_property(_flash, "scale", Vector2(18, 18), 1.2) \
+		.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 
-	# ~0.9s: hot plasma mist condenses and fades in
-	await get_tree().create_timer(0.9).timeout
-	if not is_inside_tree():
-		return
-	_plasma.emitting = true
-	create_tween().tween_property(_plasma, "modulate:a", 1.0, 1.6)
+	# Hyperinflation: erupt the plasma outward, fast then decelerating.
+	var inflate := create_tween()
+	inflate.tween_property(_mat, "shader_parameter/expand", 0.95, 1.5) \
+		.set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
 
-	# ~1.4s: title + Begin fade in
-	await get_tree().create_timer(0.5).timeout
+	# Title + Begin fade in once the foam has settled.
+	await get_tree().create_timer(1.7).timeout
 	if not is_inside_tree():
 		return
 	create_tween().tween_property(_content, "modulate:a", 1.0, 1.2)
