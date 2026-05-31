@@ -142,6 +142,8 @@ func _test_loop_economy() -> void:
 	_check(EconomyS.constant_cost(2, 2, 0) == 2, "cost level 0")
 	_check(EconomyS.constant_cost(2, 2, 1) == 4, "cost level 1")
 	_check(EconomyS.constant_cost(3, 2, 2) == 12, "cost level 2")
+	_check(EconomyS.constant_cost(1, 2, 10) == 1024, "cost high level (power of two)")
+	_check(EconomyS.constant_cost(3, 3, 5) == 729, "cost non-power-of-two growth rounds correctly")
 	# insight reward: 3 per era reached + floor(sqrt(energy/100))
 	_check(EconomyS.insight_reward(0, 0.0) == 0, "no progress -> 0 insight")
 	_check(EconomyS.insight_reward(4, 0.0) == 12, "era 4 -> 12 insight")

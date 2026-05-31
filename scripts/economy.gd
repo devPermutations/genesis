@@ -17,7 +17,7 @@ static func starting_hydrogen(baryon_asymmetry_level: int) -> float:
 	return 5.0 * float(baryon_asymmetry_level)
 
 static func constant_cost(base_cost: int, growth: int, level: int) -> int:
-	return base_cost * int(pow(float(growth), float(level)))
+	return base_cost * int(round(pow(float(growth), float(level))))
 
 static func insight_reward(highest_era: int, energy: float) -> int:
 	var era_bonus := highest_era * 3
