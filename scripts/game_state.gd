@@ -6,6 +6,8 @@ const Economy = preload("res://scripts/economy.gd")
 signal resources_changed
 signal owned_changed
 signal era_advanced(era_index)
+signal insight_changed
+signal crunched(gained_insight)
 
 const BASE_ENERGY_RATE := 0.5
 const SAVE_PATH := "user://genesis_save.json"
@@ -93,6 +95,38 @@ func advance_era() -> bool:
 		return false
 	current_era += 1
 	era_advanced.emit(current_era)
+	return true
+
+func can_crunch() -> bool:
+	return Economy.insight_reward(current_era, resources["energy"]) > 0
+
+func crunch() -> int:
+	var gained := Economy.insight_reward(current_era, resources["energy"])
+	if gained <= 0:
+		return 0
+	insight += gained
+	cycles += 1
+	init_state()
+	insight_changed.emit()
+	owned_changed.emit()
+	resources_changed.emit()
+	era_advanced.emit(current_era)
+	crunched.emit(gained)
+	return gained
+
+func constant_cost_of(id: String) -> int:
+	var c := GameData.get_constant(id)
+	return Economy.constant_cost(int(c["base_cost"]), int(c["cost_growth"]), int(constants.get(id, 0)))
+
+func can_buy_constant(id: String) -> bool:
+	return insight >= constant_cost_of(id)
+
+func buy_constant(id: String) -> bool:
+	if not can_buy_constant(id):
+		return false
+	insight -= constant_cost_of(id)
+	constants[id] = int(constants.get(id, 0)) + 1
+	insight_changed.emit()
 	return true
 
 func save_game() -> void:

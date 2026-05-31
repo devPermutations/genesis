@@ -187,6 +187,44 @@ func _test_clear_save_resets_meta() -> void:
 	_check(gs.constants["baryon_asymmetry"] == 0, "clear_save resets constants")
 	gs.free()
 
+func _test_crunch_and_constants() -> void:
+	var gs = GameStateS.new()
+	gs.init_meta()
+	gs.init_state()
+	# cannot crunch a brand-new universe (reward is 0)
+	_check(gs.can_crunch() == false, "fresh universe cannot crunch")
+	# push progress, then crunch
+	gs.current_era = 4
+	gs.resources["energy"] = 10000.0
+	gs.owned["fluctuation"] = 7
+	_check(gs.can_crunch() == true, "progressed universe can crunch")
+	var gained := gs.crunch()
+	_check(gained == 22, "crunch yields 22 insight (era4 + 10k)")
+	_check(gs.insight == 22, "insight banked")
+	_check(gs.cycles == 1, "cycle count incremented")
+	_check(gs.current_era == 0, "era reset to Big Bang")
+	_check(gs.owned["fluctuation"] == 0, "structures reset")
+	_check(_approx(gs.resources["energy"], 10.0), "energy reset to 10")
+	# spend insight on a constant
+	_check(gs.constant_cost_of("baryon_asymmetry") == 2, "baryon level 0 costs 2")
+	_check(gs.can_buy_constant("baryon_asymmetry") == true, "can afford baryon")
+	_check(gs.buy_constant("baryon_asymmetry") == true, "buy succeeds")
+	_check(gs.constants["baryon_asymmetry"] == 1, "baryon now level 1")
+	_check(gs.insight == 20, "insight spent (22 - 2)")
+	_check(gs.constant_cost_of("baryon_asymmetry") == 4, "next baryon level costs 4")
+	# constant persists through a crunch and seeds hydrogen on the next cycle
+	gs.current_era = 4
+	gs.resources["energy"] = 100.0
+	gs.crunch()
+	_check(gs.constants["baryon_asymmetry"] == 1, "constant persists through crunch")
+	_check(gs.insight > 20, "insight accumulated across cycles")
+	_check(_approx(gs.resources["hydrogen"], 5.0), "baryon 1 seeds 5 starting hydrogen")
+	# cannot overspend
+	gs.insight = 0
+	_check(gs.can_buy_constant("primordial_density") == false, "cannot afford with 0 insight")
+	_check(gs.buy_constant("primordial_density") == false, "buy fails when unaffordable")
+	gs.free()
+
 func _run_all() -> void:
 	_test_constants_data()
 	_test_number_format()
@@ -200,3 +238,4 @@ func _run_all() -> void:
 	_test_loop_economy()
 	_test_meta_init_and_effects()
 	_test_clear_save_resets_meta()
+	_test_crunch_and_constants()
