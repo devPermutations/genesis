@@ -225,6 +225,35 @@ func _test_crunch_and_constants() -> void:
 	_check(gs.buy_constant("primordial_density") == false, "buy fails when unaffordable")
 	gs.free()
 
+func _test_save_load_meta() -> void:
+	var tmp := "user://test_meta_tmp.json"
+	var gs = GameStateS.new()
+	gs.init_meta()
+	gs.init_state()
+	gs.insight = 42
+	gs.cycles = 3
+	gs.constants["baryon_asymmetry"] = 2
+	gs.constants["primordial_density"] = 1
+	gs._save_to(tmp)
+	var gs2 = GameStateS.new()
+	gs2.init_meta()
+	gs2.init_state()
+	gs2._load_from(tmp)
+	_check(gs2.insight == 42, "insight restored")
+	_check(gs2.cycles == 3, "cycles restored")
+	_check(gs2.constants["baryon_asymmetry"] == 2, "baryon level restored")
+	_check(gs2.constants["primordial_density"] == 1, "density level restored")
+	# a missing file leaves meta defaults intact
+	var gs3 = GameStateS.new()
+	gs3.init_meta()
+	gs3.init_state()
+	gs3._load_from("user://does_not_exist_meta_999.json")
+	_check(gs3.insight == 0, "missing file keeps insight 0")
+	gs.free(); gs2.free(); gs3.free()
+	var d := DirAccess.open("user://")
+	if d:
+		d.remove("test_meta_tmp.json")
+
 func _run_all() -> void:
 	_test_constants_data()
 	_test_number_format()
@@ -239,3 +268,4 @@ func _run_all() -> void:
 	_test_meta_init_and_effects()
 	_test_clear_save_resets_meta()
 	_test_crunch_and_constants()
+	_test_save_load_meta()

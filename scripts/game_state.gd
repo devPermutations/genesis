@@ -146,7 +146,14 @@ func clear_save() -> void:
 	era_advanced.emit(current_era)
 
 func _save_to(path: String) -> void:
-	var data := {"resources": resources, "owned": owned, "current_era": current_era}
+	var data := {
+		"resources": resources,
+		"owned": owned,
+		"current_era": current_era,
+		"insight": insight,
+		"constants": constants,
+		"cycles": cycles,
+	}
 	var f := FileAccess.open(path, FileAccess.WRITE)
 	if f == null:
 		return
@@ -171,3 +178,8 @@ func _load_from(path: String) -> void:
 		if owned.has(k):
 			owned[k] = int(parsed["owned"][k])
 	current_era = clampi(int(parsed.get("current_era", 0)), 0, GameData.ERAS.size() - 1)
+	insight = int(parsed.get("insight", 0))
+	cycles = int(parsed.get("cycles", 0))
+	for k in parsed.get("constants", {}):
+		if constants.has(k):
+			constants[k] = int(parsed["constants"][k])
