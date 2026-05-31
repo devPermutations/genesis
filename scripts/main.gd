@@ -13,6 +13,9 @@ var _rows := {}              # generator_id -> GeneratorRow
 var _advance_button: Button
 var _advance_hint: Label
 var _era_title: Label
+var _insight_label: Label
+var _crunch_button: Button
+var _constant_buttons := {}   # constant_id -> Button
 
 var _uni: Control            # the persistent plasma/particles representation
 var _bars: Array = []        # overlay panels that fade in after the Big Bang
@@ -29,6 +32,8 @@ func _ready() -> void:
 	_build_ui()
 	GameState.resources_changed.connect(_on_resources_changed)
 	GameState.era_advanced.connect(_on_era_advanced)
+	GameState.insight_changed.connect(_refresh_meta)
+	GameState.crunched.connect(func(_g): _refresh_meta())
 	_refresh_rows_visibility()
 	_on_resources_changed()
 	# A fresh universe opens on the Big Bang intro; a saved one drops straight in.
@@ -124,6 +129,10 @@ func _build_header() -> Control:
 	_era_title.add_theme_font_size_override("font_size", 40)
 	_era_title.add_theme_color_override("font_color", CosmicTheme.INK)
 	left.add_child(_era_title)
+	_insight_label = Label.new()
+	_insight_label.add_theme_color_override("font_color", CosmicTheme.VIOLET)
+	_insight_label.add_theme_font_size_override("font_size", 12)
+	left.add_child(_insight_label)
 	h.add_child(left)
 
 	var right := VBoxContainer.new()
@@ -138,6 +147,10 @@ func _build_header() -> Control:
 	_advance_hint.add_theme_font_size_override("font_size", 11)
 	_advance_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	right.add_child(_advance_hint)
+	_crunch_button = Button.new()
+	_crunch_button.text = "Collapse Universe"
+	_crunch_button.pressed.connect(_on_crunch_pressed)
+	right.add_child(_crunch_button)
 	h.add_child(right)
 	return h
 
@@ -154,6 +167,13 @@ func _build_resource_rail() -> Control:
 	wrap.add_child(kicker)
 	for r in GameData.RESOURCES:
 		wrap.add_child(_make_resource_chip(r))
+	var ck := Label.new()
+	ck.text = "CONSTANTS"
+	ck.add_theme_color_override("font_color", CosmicTheme.DIM)
+	ck.add_theme_font_size_override("font_size", 11)
+	wrap.add_child(ck)
+	for c in GameData.CONSTANTS:
+		wrap.add_child(_make_constant_row(c))
 	return wrap
 
 func _make_resource_chip(r: Dictionary) -> Control:
@@ -179,6 +199,23 @@ func _make_resource_chip(r: Dictionary) -> Control:
 	v.add_child(val_l)
 	_res_values[r["id"]] = val_l
 	return chip
+
+func _make_constant_row(c: Dictionary) -> Control:
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 3)
+	var name_l := Label.new()
+	name_l.text = c["name"]
+	name_l.add_theme_font_override("font", MONO_MED)
+	name_l.add_theme_font_size_override("font_size", 12)
+	name_l.add_theme_color_override("font_color", CosmicTheme.INK)
+	name_l.tooltip_text = c["desc"]
+	box.add_child(name_l)
+	var btn := Button.new()
+	btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	btn.pressed.connect(_on_buy_constant.bind(c["id"]))
+	box.add_child(btn)
+	_constant_buttons[c["id"]] = btn
+	return box
 
 func _build_generators() -> Control:
 	var wrap := VBoxContainer.new()
@@ -229,6 +266,7 @@ func _on_resources_changed() -> void:
 			_advance_hint.text = "Needs %s %s" % [NumberFormat.format(era["advance_amount"]), rn]
 			_advance_button.remove_theme_stylebox_override("normal")
 			_advance_button.remove_theme_color_override("font_color")
+	_refresh_meta()
 
 func _on_era_advanced(_era: int) -> void:
 	_refresh_rows_visibility()
@@ -241,6 +279,21 @@ func _refresh_rows_visibility() -> void:
 func _on_advance_pressed() -> void:
 	# advance_era() emits era_advanced -> _on_era_advanced, which refreshes the UI.
 	GameState.advance_era()
+
+func _refresh_meta() -> void:
+	_insight_label.text = "Insight  %d" % GameState.insight
+	_crunch_button.disabled = not GameState.can_crunch()
+	for id in _constant_buttons:
+		var lvl: int = int(GameState.constants.get(id, 0))
+		var cost: int = GameState.constant_cost_of(id)
+		_constant_buttons[id].text = "Lv %d    %d" % [lvl, cost]
+		_constant_buttons[id].disabled = not GameState.can_buy_constant(id)
+
+func _on_crunch_pressed() -> void:
+	GameState.crunch()
+
+func _on_buy_constant(id: String) -> void:
+	GameState.buy_constant(id)
 
 # --- Big Bang intro (same scene, so the plasma persists across the transition) ---
 
