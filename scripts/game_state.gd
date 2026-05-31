@@ -38,11 +38,13 @@ func init_state() -> void:
 	current_era = 0
 
 func init_meta() -> void:
+	# Hard reset of the persistent meta-layer (Insight, constants, cycle count).
+	# Runs at boot before load, and on a full data wipe -- never on a per-cycle crunch.
 	insight = 0
-	cycles = 0
 	constants = {}
 	for c in GameData.CONSTANTS:
 		constants[c["id"]] = 0
+	cycles = 0
 
 func _process(delta: float) -> void:
 	tick(delta)
@@ -102,6 +104,7 @@ func load_game() -> void:
 func clear_save() -> void:
 	if FileAccess.file_exists(SAVE_PATH):
 		DirAccess.remove_absolute(SAVE_PATH)
+	init_meta()
 	init_state()
 	_autosave_t = 0.0
 	resources_changed.emit()
