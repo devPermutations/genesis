@@ -9,3 +9,17 @@ static func total_output(generators: Array) -> float:
 	for g in generators:
 		sum += float(g["base_rate"]) * float(g["owned"])
 	return sum
+
+static func output_multiplier(primordial_density_level: int) -> float:
+	return 1.0 + 0.10 * float(primordial_density_level)
+
+static func starting_hydrogen(baryon_asymmetry_level: int) -> float:
+	return 5.0 * float(baryon_asymmetry_level)
+
+static func constant_cost(base_cost: int, growth: int, level: int) -> int:
+	return base_cost * int(pow(float(growth), float(level)))
+
+static func insight_reward(highest_era: int, energy: float) -> int:
+	var era_bonus := highest_era * 3
+	var matter_bonus := int(floor(sqrt(max(energy, 0.0) / 100.0)))
+	return era_bonus + matter_bonus

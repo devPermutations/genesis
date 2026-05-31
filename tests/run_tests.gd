@@ -131,6 +131,23 @@ func _test_constants_data() -> void:
 	_check(GameDataS.get_constant("primordial_density")["name"] == "Primordial Density", "density constant name")
 	_check(GameDataS.get_constant("nope").is_empty(), "missing constant -> empty")
 
+func _test_loop_economy() -> void:
+	# output multiplier: +10% per Primordial Density level
+	_check(_approx(EconomyS.output_multiplier(0), 1.0), "density 0 -> x1.0")
+	_check(_approx(EconomyS.output_multiplier(5), 1.5), "density 5 -> x1.5")
+	# starting hydrogen: 5 per Baryon Asymmetry level
+	_check(_approx(EconomyS.starting_hydrogen(0), 0.0), "baryon 0 -> 0 H")
+	_check(_approx(EconomyS.starting_hydrogen(3), 15.0), "baryon 3 -> 15 H")
+	# constant cost: base * growth^level (integer Insight)
+	_check(EconomyS.constant_cost(2, 2, 0) == 2, "cost level 0")
+	_check(EconomyS.constant_cost(2, 2, 1) == 4, "cost level 1")
+	_check(EconomyS.constant_cost(3, 2, 2) == 12, "cost level 2")
+	# insight reward: 3 per era reached + floor(sqrt(energy/100))
+	_check(EconomyS.insight_reward(0, 0.0) == 0, "no progress -> 0 insight")
+	_check(EconomyS.insight_reward(4, 0.0) == 12, "era 4 -> 12 insight")
+	_check(EconomyS.insight_reward(0, 400.0) == 2, "400 energy -> 2 insight")
+	_check(EconomyS.insight_reward(4, 10000.0) == 22, "era 4 + 10k energy -> 22 insight")
+
 func _run_all() -> void:
 	_test_constants_data()
 	_test_number_format()
@@ -141,3 +158,4 @@ func _run_all() -> void:
 	_test_tick()
 	_test_advance_era()
 	_test_save_load()
+	_test_loop_economy()
