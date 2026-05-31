@@ -1,6 +1,17 @@
 extends Control
 
 const GameData = preload("res://scripts/game_data.gd")
+const PLASMA_SHADER := preload("res://shaders/plasma.gdshader")
+
+# The Big Bang plasma cools and fades as the universe evolves; particles
+# condense out of it once we reach Particle Soup. Each entry: heat, churn, alpha.
+const ERA_PLASMA := {
+	"bigbang": {"heat": 1.15, "churn": 1.3, "alpha": 1.0},
+	"particles": {"heat": 0.6, "churn": 0.7, "alpha": 0.5},
+	"atoms": {"heat": 0.4, "churn": 0.5, "alpha": 0.0},
+	"clouds": {"heat": 0.4, "churn": 0.5, "alpha": 0.0},
+	"stars": {"heat": 0.4, "churn": 0.5, "alpha": 0.0},
+}
 
 const ERA_VISUALS := {
 	"bigbang": {"color": Color(1.0, 0.95, 0.7), "amount": 90, "vel": 220.0, "scale": 3.0, "bg": Color(0.03, 0.0, 0.06)},
@@ -37,6 +48,8 @@ const ERA_BACKDROPS := {
 }
 
 var _bg: ColorRect
+var _plasma: ColorRect
+var _plasma_mat: ShaderMaterial
 var _backdrop_layer: Node2D
 var _particles: CPUParticles2D
 var _backdrop: Array = []   # current era's [{node, rel, spin}]
@@ -46,6 +59,18 @@ func _ready() -> void:
 	_bg = ColorRect.new()
 	_bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(_bg)
+
+	# Big Bang plasma medium (behind everything else, in front of the bg).
+	_plasma_mat = ShaderMaterial.new()
+	_plasma_mat.shader = PLASMA_SHADER
+	_plasma_mat.set_shader_parameter("expand", 1.2)   # already inflated in-game
+	_plasma_mat.set_shader_parameter("seed", randf() * 100.0)
+	_plasma = ColorRect.new()
+	_plasma.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_plasma.material = _plasma_mat
+	_plasma.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_plasma.modulate = Color(1, 1, 1, 0.0)
+	add_child(_plasma)
 
 	# Backdrop layer sits below the particles (added first as a sibling).
 	_backdrop_layer = Node2D.new()
@@ -74,6 +99,8 @@ func _process(delta: float) -> void:
 func _recenter() -> void:
 	if _particles:
 		_particles.position = size * 0.5
+	if _plasma_mat:
+		_plasma_mat.set_shader_parameter("field", size)
 	for g in _backdrop:
 		g["node"].position = size * g["rel"]
 
@@ -87,6 +114,16 @@ func _apply_era(era_index: int) -> void:
 	_particles.initial_velocity_max = float(v["vel"])
 	_particles.scale_amount_min = float(v["scale"])
 	_particles.scale_amount_max = float(v["scale"])
+	# Particles haven't condensed yet during the Big Bang — they generate once
+	# we reach Particle Soup. Plasma is the whole show at the Big Bang.
+	_particles.emitting = key != "bigbang"
+
+	# Cool and fade the plasma per era.
+	var pl: Dictionary = ERA_PLASMA.get(key, ERA_PLASMA["stars"])
+	_plasma_mat.set_shader_parameter("heat", pl["heat"])
+	_plasma_mat.set_shader_parameter("churn", pl["churn"])
+	create_tween().tween_property(_plasma, "modulate:a", float(pl["alpha"]), 1.0)
+
 	_set_backdrop(key)
 
 func _set_backdrop(key: String) -> void:
