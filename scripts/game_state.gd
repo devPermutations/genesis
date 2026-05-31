@@ -20,6 +20,7 @@ var constants := {}
 var cycles := 0
 
 func _ready() -> void:
+	init_meta()
 	init_state()
 	# Running from the editor always starts a fresh universe; exported builds persist.
 	if not OS.has_feature("editor"):
