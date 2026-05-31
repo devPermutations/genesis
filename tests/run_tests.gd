@@ -125,7 +125,14 @@ func _test_save_load() -> void:
 	if d:
 		d.remove("test_save_tmp.json")
 
+func _test_constants_data() -> void:
+	_check(GameDataS.CONSTANTS.size() == 2, "two constants defined")
+	_check(GameDataS.get_constant("baryon_asymmetry")["name"] == "Baryon Asymmetry", "baryon constant name")
+	_check(GameDataS.get_constant("primordial_density")["name"] == "Primordial Density", "density constant name")
+	_check(GameDataS.get_constant("nope").is_empty(), "missing constant -> empty")
+
 func _run_all() -> void:
+	_test_constants_data()
 	_test_number_format()
 	_test_cost()
 	_test_output()

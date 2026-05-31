@@ -27,6 +27,11 @@ const GENERATORS := [
 	{"id": "fusion", "name": "Stellar Fusion", "era": 4, "cost_resource": "energy", "base_cost": 1200000.0, "cost_growth": 1.18, "produces": "heavy", "base_rate": 0.6},
 ]
 
+const CONSTANTS := [
+	{"id": "baryon_asymmetry", "name": "Baryon Asymmetry", "desc": "More matter survives annihilation, seeding each new universe with Hydrogen.", "base_cost": 2, "cost_growth": 2},
+	{"id": "primordial_density", "name": "Primordial Density", "desc": "A denser young universe forges everything faster.", "base_cost": 3, "cost_growth": 2},
+]
+
 static func get_generator(id: String) -> Dictionary:
 	for g in GENERATORS:
 		if g["id"] == id:
@@ -40,4 +45,10 @@ static func get_resource(id: String) -> Dictionary:
 	for r in RESOURCES:
 		if r["id"] == id:
 			return r
+	return {}
+
+static func get_constant(id: String) -> Dictionary:
+	for c in CONSTANTS:
+		if c["id"] == id:
+			return c
 	return {}
