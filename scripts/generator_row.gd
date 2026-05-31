@@ -6,43 +6,49 @@ const CosmicTheme = preload("res://scripts/cosmic_theme.gd")
 const MONO_MED := preload("res://fonts/IBMPlexMono-Medium.ttf")
 
 var _id: String
-var _title: Label
-var _sub: Label
+var _qty: Label
 var _buy: Button
 
 func setup(generator_id: String) -> void:
 	_id = generator_id
 
 func _ready() -> void:
-	var h := HBoxContainer.new()
-	h.add_theme_constant_override("separation", 14)
-	add_child(h)
+	# Stacked card: title, then quantity, then cost. The output rate lives in a
+	# hover tooltip so the card stays compact in the narrow structures column.
+	var g := GameData.get_generator(_id)
 
-	var info := VBoxContainer.new()
-	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	info.add_theme_constant_override("separation", 2)
-	h.add_child(info)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 6)
+	v.mouse_filter = Control.MOUSE_FILTER_PASS
+	add_child(v)
 
 	var title_row := HBoxContainer.new()
 	title_row.add_theme_constant_override("separation", 9)
-	var g := GameData.get_generator(_id)
+	title_row.mouse_filter = Control.MOUSE_FILTER_PASS
 	title_row.add_child(CosmicTheme.make_dot(CosmicTheme.resource_color(g["produces"]), 8))
-	_title = Label.new()
-	_title.add_theme_font_override("font", MONO_MED)
-	_title.add_theme_font_size_override("font_size", 15)
-	_title.add_theme_color_override("font_color", CosmicTheme.INK)
-	title_row.add_child(_title)
-	info.add_child(title_row)
+	var title := Label.new()
+	title.text = g["name"]
+	title.add_theme_font_override("font", MONO_MED)
+	title.add_theme_font_size_override("font_size", 15)
+	title.add_theme_color_override("font_color", CosmicTheme.INK)
+	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title.mouse_filter = Control.MOUSE_FILTER_PASS
+	title_row.add_child(title)
+	v.add_child(title_row)
 
-	_sub = Label.new()
-	_sub.add_theme_font_size_override("font_size", 12)
-	_sub.add_theme_color_override("font_color", CosmicTheme.DIM)
-	info.add_child(_sub)
+	_qty = Label.new()
+	_qty.add_theme_font_override("font", MONO_MED)
+	_qty.add_theme_font_size_override("font_size", 12)
+	_qty.add_theme_color_override("font_color", CosmicTheme.DIM)
+	_qty.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_qty.mouse_filter = Control.MOUSE_FILTER_PASS
+	v.add_child(_qty)
 
 	_buy = Button.new()
-	_buy.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_buy.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_buy.pressed.connect(_on_buy)
-	h.add_child(_buy)
+	v.add_child(_buy)
 
 	GameState.resources_changed.connect(_refresh)
 	_refresh()
@@ -55,7 +61,7 @@ func _refresh() -> void:
 	var owned: int = GameState.owned[_id]
 	var produces: String = GameData.get_resource(g["produces"])["name"]
 	var cost_res: String = GameData.get_resource(g["cost_resource"])["name"]
-	_title.text = "%s   ×%d" % [g["name"], owned]
-	_sub.text = "+%s %s / sec" % [str(g["base_rate"]), produces]
+	_qty.text = "×%d" % owned
 	_buy.text = "%s %s" % [NumberFormat.format(GameState.cost_of(_id)), cost_res]
 	_buy.disabled = not GameState.can_buy(_id)
+	tooltip_text = "+%s %s / sec each" % [str(g["base_rate"]), produces]

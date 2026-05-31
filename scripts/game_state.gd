@@ -18,7 +18,9 @@ var _autosave_t := 0.0
 
 func _ready() -> void:
 	init_state()
-	load_game()
+	# Running from the editor always starts a fresh universe; exported builds persist.
+	if not OS.has_feature("editor"):
+		load_game()
 
 func init_state() -> void:
 	resources = {}
@@ -32,6 +34,8 @@ func init_state() -> void:
 
 func _process(delta: float) -> void:
 	tick(delta)
+	if OS.has_feature("editor"):
+		return
 	_autosave_t += delta
 	if _autosave_t >= AUTOSAVE_INTERVAL:
 		_autosave_t = 0.0
@@ -81,6 +85,15 @@ func save_game() -> void:
 
 func load_game() -> void:
 	_load_from(SAVE_PATH)
+
+func clear_save() -> void:
+	if FileAccess.file_exists(SAVE_PATH):
+		DirAccess.remove_absolute(SAVE_PATH)
+	init_state()
+	_autosave_t = 0.0
+	resources_changed.emit()
+	owned_changed.emit()
+	era_advanced.emit(current_era)
 
 func _save_to(path: String) -> void:
 	var data := {"resources": resources, "owned": owned, "current_era": current_era}

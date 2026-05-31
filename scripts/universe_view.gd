@@ -96,6 +96,15 @@ func _process(delta: float) -> void:
 	for g in _backdrop:
 		g["node"].rotation += float(g["spin"]) * delta
 
+func arm_singularity() -> void:
+	# Hold the plasma as a hot point until the Big Bang is triggered.
+	_plasma_mat.set_shader_parameter("expand", 0.03)
+
+func erupt(duration: float) -> void:
+	# Hyperinflation: swell the singularity out until it fills the universe.
+	create_tween().tween_property(_plasma_mat, "shader_parameter/expand", 1.2, duration) \
+		.set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+
 func _recenter() -> void:
 	if _particles:
 		_particles.position = size * 0.5
