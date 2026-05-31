@@ -217,7 +217,7 @@ func _test_crunch_and_constants() -> void:
 	gs.resources["energy"] = 100.0
 	gs.crunch()
 	_check(gs.constants["baryon_asymmetry"] == 1, "constant persists through crunch")
-	_check(gs.insight > 20, "insight accumulated across cycles")
+	_check(gs.insight == 33, "second crunch banks exactly 13 more insight (20 + 13)")
 	_check(_approx(gs.resources["hydrogen"], 5.0), "baryon 1 seeds 5 starting hydrogen")
 	# cannot overspend
 	gs.insight = 0
