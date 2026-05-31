@@ -150,6 +150,27 @@ func _test_loop_economy() -> void:
 	_check(EconomyS.insight_reward(0, 400.0) == 2, "400 energy -> 2 insight")
 	_check(EconomyS.insight_reward(4, 10000.0) == 22, "era 4 + 10k energy -> 22 insight")
 
+func _test_meta_init_and_effects() -> void:
+	var gs = GameStateS.new()
+	gs.init_meta()
+	_check(gs.insight == 0, "insight starts 0")
+	_check(gs.cycles == 0, "cycles start 0")
+	_check(gs.constants["baryon_asymmetry"] == 0, "baryon starts level 0")
+	_check(gs.constants["primordial_density"] == 0, "density starts level 0")
+	# Baryon Asymmetry seeds starting Hydrogen on a fresh cycle
+	gs.constants["baryon_asymmetry"] = 2
+	gs.init_state()
+	_check(_approx(gs.resources["hydrogen"], 10.0), "baryon 2 -> 10 starting hydrogen")
+	_check(_approx(gs.resources["energy"], 10.0), "energy still starts at 10")
+	# Primordial Density multiplies tick output
+	gs.constants["primordial_density"] = 10  # x2.0
+	gs.init_state()  # resets resources; constants persist (they live on the object)
+	gs.owned["fluctuation"] = 5              # 0.2 * 5 = 1.0/s base
+	gs.tick(1.0)
+	# baseline 0.5*2 + generators 1.0*2 = 1.0 + 2.0 = 3.0 added to energy
+	_check(_approx(gs.resources["energy"], 13.0), "density 10 doubles tick output")
+	gs.free()
+
 func _run_all() -> void:
 	_test_constants_data()
 	_test_number_format()
@@ -161,3 +182,4 @@ func _run_all() -> void:
 	_test_advance_era()
 	_test_save_load()
 	_test_loop_economy()
+	_test_meta_init_and_effects()

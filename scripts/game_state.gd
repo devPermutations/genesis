@@ -15,6 +15,9 @@ var resources := {}
 var owned := {}
 var current_era := 0
 var _autosave_t := 0.0
+var insight := 0
+var constants := {}
+var cycles := 0
 
 func _ready() -> void:
 	init_state()
@@ -27,10 +30,18 @@ func init_state() -> void:
 	for r in GameData.RESOURCES:
 		resources[r["id"]] = 0.0
 	resources["energy"] = 10.0
+	resources["hydrogen"] = Economy.starting_hydrogen(int(constants.get("baryon_asymmetry", 0)))
 	owned = {}
 	for g in GameData.GENERATORS:
 		owned[g["id"]] = 0
 	current_era = 0
+
+func init_meta() -> void:
+	insight = 0
+	cycles = 0
+	constants = {}
+	for c in GameData.CONSTANTS:
+		constants[c["id"]] = 0
 
 func _process(delta: float) -> void:
 	tick(delta)
@@ -42,11 +53,12 @@ func _process(delta: float) -> void:
 		save_game()
 
 func tick(delta: float) -> void:
-	resources["energy"] += BASE_ENERGY_RATE * delta
+	var mult := Economy.output_multiplier(int(constants.get("primordial_density", 0)))
+	resources["energy"] += BASE_ENERGY_RATE * mult * delta
 	for g in GameData.GENERATORS:
 		var n: int = owned[g["id"]]
 		if n > 0:
-			resources[g["produces"]] += Economy.generator_output(g["base_rate"], n) * delta
+			resources[g["produces"]] += Economy.generator_output(g["base_rate"], n) * mult * delta
 	resources_changed.emit()
 
 func cost_of(generator_id: String) -> float:
