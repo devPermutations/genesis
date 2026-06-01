@@ -295,6 +295,18 @@ func _test_chain_data() -> void:
 	_check(GameDataS.SUPERNOVA_MIN_IRON > 0.0, "supernova has a minimum iron threshold")
 	_check(GameDataS.SUPERNOVA_YIELD > 0.0, "supernova has a heavy yield")
 
+func _test_chain_economy() -> void:
+	# convert_amount: min(rate*owned*mult*delta, available)
+	_check(_approx(EconomyS.convert_amount(0.4, 10, 100.0, 1.0, 1.0), 4.0), "wants 4, plenty available")
+	_check(_approx(EconomyS.convert_amount(0.4, 10, 2.0, 1.0, 1.0), 2.0), "throttled to 2 available")
+	_check(_approx(EconomyS.convert_amount(0.4, 10, 100.0, 1.0, 2.0), 8.0), "multiplier doubles throughput")
+	_check(_approx(EconomyS.convert_amount(0.4, 10, 100.0, 0.5, 1.0), 2.0), "half delta halves throughput")
+	_check(_approx(EconomyS.convert_amount(0.4, 0, 100.0, 1.0, 1.0), 0.0), "no owned -> 0")
+	_check(_approx(EconomyS.convert_amount(0.4, 10, 0.0, 1.0, 1.0), 0.0), "no input -> 0")
+	# supernova_heavy: iron * yield
+	_check(_approx(EconomyS.supernova_heavy(100.0, 0.5), 50.0), "100 iron -> 50 heavy")
+	_check(_approx(EconomyS.supernova_heavy(0.0, 0.5), 0.0), "no iron -> 0 heavy")
+
 func _run_all() -> void:
 	_test_constants_data()
 	_test_number_format()
@@ -311,3 +323,4 @@ func _run_all() -> void:
 	_test_crunch_and_constants()
 	_test_save_load_meta()
 	_test_chain_data()
+	_test_chain_economy()

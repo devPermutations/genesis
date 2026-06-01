@@ -23,3 +23,10 @@ static func insight_reward(highest_era: int, energy: float) -> int:
 	var era_bonus := highest_era * 3
 	var matter_bonus := int(floor(sqrt(max(energy, 0.0) / 100.0)))
 	return era_bonus + matter_bonus
+
+static func convert_amount(base_rate: float, owned: int, available_input: float, delta: float, mult: float) -> float:
+	var wanted := base_rate * float(owned) * mult * delta
+	return min(wanted, max(available_input, 0.0))
+
+static func supernova_heavy(iron: float, yield_per_iron: float) -> float:
+	return max(iron, 0.0) * yield_per_iron
