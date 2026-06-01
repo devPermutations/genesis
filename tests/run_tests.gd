@@ -337,6 +337,24 @@ func _test_fusion_tick() -> void:
 	_check(_approx(gs.resources["quarks"], 2.0), "additive quark field produces quarks")
 	gs.free()
 
+func _test_supernova() -> void:
+	var gs = GameStateS.new()
+	gs.init_meta()
+	gs.init_state()
+	_check(gs.can_supernova() == false, "no iron -> cannot supernova")
+	gs.resources["iron"] = 100.0
+	_check(gs.can_supernova() == true, "enough iron -> can supernova")
+	var produced := gs.trigger_supernova()
+	_check(_approx(produced, 50.0), "100 iron * 0.5 yield = 50 heavy")
+	_check(_approx(gs.resources["heavy"], 50.0), "heavy banked")
+	_check(_approx(gs.resources["iron"], 0.0), "all iron consumed")
+	_check(gs.can_supernova() == false, "iron spent -> cannot supernova again")
+	gs.resources["iron"] = 10.0
+	_check(gs.trigger_supernova() == 0.0, "below threshold yields nothing")
+	_check(_approx(gs.resources["iron"], 10.0), "iron untouched below threshold")
+	_check(_approx(gs.resources["heavy"], 50.0), "heavy unchanged below threshold")
+	gs.free()
+
 func _run_all() -> void:
 	_test_constants_data()
 	_test_number_format()
@@ -355,3 +373,4 @@ func _run_all() -> void:
 	_test_chain_data()
 	_test_chain_economy()
 	_test_fusion_tick()
+	_test_supernova()

@@ -8,6 +8,7 @@ signal owned_changed
 signal era_advanced(era_index)
 signal insight_changed
 signal crunched(gained_insight)
+signal supernova_triggered(heavy_produced)
 
 const BASE_ENERGY_RATE := 0.5
 const SAVE_PATH := "user://genesis_save.json"
@@ -144,6 +145,19 @@ func buy_constant(id: String) -> bool:
 	constants[id] = int(constants.get(id, 0)) + 1
 	insight_changed.emit()
 	return true
+
+func can_supernova() -> bool:
+	return resources["iron"] >= GameData.SUPERNOVA_MIN_IRON
+
+func trigger_supernova() -> float:
+	if not can_supernova():
+		return 0.0
+	var produced := Economy.supernova_heavy(resources["iron"], GameData.SUPERNOVA_YIELD)
+	resources["heavy"] += produced
+	resources["iron"] = 0.0
+	resources_changed.emit()
+	supernova_triggered.emit(produced)
+	return produced
 
 func save_game() -> void:
 	_save_to(SAVE_PATH)
