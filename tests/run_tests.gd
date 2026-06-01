@@ -271,6 +271,16 @@ func _test_chain_data() -> void:
 	_check(GameDataS.get_generator("helium_fuser")["consumes"] == "hydrogen", "helium fuses from hydrogen")
 	_check(GameDataS.get_generator("iron_fuser")["consumes"] == "silicon", "iron fuses from silicon")
 	_check(GameDataS.get_generator("iron_fuser")["produces"] == "iron", "iron fuser tops the chain")
+	# the fusion ladder is unbroken: each fuser consumes the rung below's output
+	var ladder_in := ["hydrogen", "helium", "carbon", "oxygen", "neon", "magnesium", "silicon"]
+	var ladder_out := ["helium", "carbon", "oxygen", "neon", "magnesium", "silicon", "iron"]
+	var fusers := ["helium_fuser", "carbon_fuser", "oxygen_fuser", "neon_fuser", "magnesium_fuser", "silicon_fuser", "iron_fuser"]
+	var ladder_ok := true
+	for i in range(fusers.size()):
+		var fg := GameDataS.get_generator(fusers[i])
+		if fg["consumes"] != ladder_in[i] or fg["produces"] != ladder_out[i]:
+			ladder_ok = false
+	_check(ladder_ok, "fusion ladder is unbroken hydrogen -> ... -> iron")
 	var res_ids := []
 	for r in GameDataS.RESOURCES:
 		res_ids.append(r["id"])
