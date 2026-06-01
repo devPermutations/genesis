@@ -43,6 +43,10 @@ const GENERATORS := [
 const SUPERNOVA_MIN_IRON := 50.0   # iron needed before a detonation is allowed
 const SUPERNOVA_YIELD := 0.5       # heavy elements produced per iron consumed
 
+const ANTIMATTER_NUDGE_CAP := 0.25    # max bonus to surviving matter from tapping (+25%)
+const ANTIMATTER_TAP_STEP := 0.025    # nudge added per tap (~10 taps to reach the cap)
+const ANTIMATTER_DUEL_TIME := 2.5     # seconds the duel window stays open
+
 const CONSTANTS := [
 	{"id": "baryon_asymmetry", "name": "Baryon Asymmetry", "desc": "More matter survives annihilation, seeding each new universe with Hydrogen.", "base_cost": 2, "cost_growth": 2},
 	{"id": "primordial_density", "name": "Primordial Density", "desc": "A denser young universe forges everything faster.", "base_cost": 3, "cost_growth": 2},

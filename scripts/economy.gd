@@ -30,3 +30,6 @@ static func convert_amount(base_rate: float, owned: int, available_input: float,
 
 static func supernova_heavy(iron: float, yield_per_iron: float) -> float:
 	return max(iron, 0.0) * yield_per_iron
+
+static func antimatter_bonus(baryon_level: int, nudge_fraction: float) -> float:
+	return starting_hydrogen(baryon_level) * nudge_fraction

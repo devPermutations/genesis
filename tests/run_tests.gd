@@ -372,6 +372,15 @@ func _test_exothermic_fusion() -> void:
 	_check(GameDataS.get_generator("iron_fuser")["energy_per_fusion"] < epf, "fusion yield falls up the ladder toward iron")
 	gs.free()
 
+func _test_antimatter_economy() -> void:
+	_check(GameDataS.ANTIMATTER_NUDGE_CAP > 0.0, "nudge cap defined")
+	_check(GameDataS.ANTIMATTER_TAP_STEP > 0.0, "tap step defined")
+	_check(GameDataS.ANTIMATTER_DUEL_TIME > 0.0, "duel time defined")
+	# bonus = baseline starting hydrogen (5 * baryon level) * nudge fraction
+	_check(_approx(EconomyS.antimatter_bonus(4, 0.25), 5.0), "baryon 4 baseline 20 * 0.25 = 5")
+	_check(_approx(EconomyS.antimatter_bonus(0, 0.25), 0.0), "no asymmetry -> no bonus")
+	_check(_approx(EconomyS.antimatter_bonus(2, 0.0), 0.0), "no nudge -> no bonus")
+
 func _run_all() -> void:
 	_test_constants_data()
 	_test_number_format()
@@ -392,3 +401,4 @@ func _run_all() -> void:
 	_test_fusion_tick()
 	_test_supernova()
 	_test_exothermic_fusion()
+	_test_antimatter_economy()
