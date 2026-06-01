@@ -64,4 +64,9 @@ func _refresh() -> void:
 	_qty.text = "×%d" % owned
 	_buy.text = "%s %s" % [NumberFormat.format(GameState.cost_of(_id)), cost_res]
 	_buy.disabled = not GameState.can_buy(_id)
-	tooltip_text = "+%s %s / sec each" % [str(g["base_rate"]), produces]
+	var consumes_id: String = g.get("consumes", "")
+	if consumes_id == "":
+		tooltip_text = "+%s %s / sec each" % [str(g["base_rate"]), produces]
+	else:
+		var consumes_name: String = GameData.get_resource(consumes_id)["name"]
+		tooltip_text = "%s %s -> %s / sec each" % [str(g["base_rate"]), consumes_name, produces]

@@ -15,6 +15,7 @@ var _advance_hint: Label
 var _era_title: Label
 var _insight_label: Label
 var _crunch_button: Button
+var _supernova_button: Button
 var _constant_buttons := {}   # constant_id -> Button
 
 var _uni: Control            # the persistent plasma/particles representation
@@ -34,6 +35,7 @@ func _ready() -> void:
 	GameState.era_advanced.connect(_on_era_advanced)
 	GameState.insight_changed.connect(_refresh_meta)
 	GameState.crunched.connect(func(_g): _refresh_meta())
+	GameState.supernova_triggered.connect(func(_h): _refresh_meta())
 	_refresh_rows_visibility()
 	_on_resources_changed()
 	# A fresh universe opens on the Big Bang intro; a saved one drops straight in.
@@ -151,6 +153,10 @@ func _build_header() -> Control:
 	_crunch_button.text = "Collapse Universe"
 	_crunch_button.pressed.connect(_on_crunch_pressed)
 	right.add_child(_crunch_button)
+	_supernova_button = Button.new()
+	_supernova_button.text = "Trigger Supernova"
+	_supernova_button.pressed.connect(_on_supernova_pressed)
+	right.add_child(_supernova_button)
 	h.add_child(right)
 	return h
 
@@ -165,15 +171,24 @@ func _build_resource_rail() -> Control:
 	kicker.add_theme_color_override("font_color", CosmicTheme.DIM)
 	kicker.add_theme_font_size_override("font_size", 11)
 	wrap.add_child(kicker)
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	var col := VBoxContainer.new()
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col.add_theme_constant_override("separation", 8)
 	for r in GameData.RESOURCES:
-		wrap.add_child(_make_resource_chip(r))
+		col.add_child(_make_resource_chip(r))
 	var ck := Label.new()
 	ck.text = "CONSTANTS"
 	ck.add_theme_color_override("font_color", CosmicTheme.DIM)
 	ck.add_theme_font_size_override("font_size", 11)
-	wrap.add_child(ck)
+	col.add_child(ck)
 	for c in GameData.CONSTANTS:
-		wrap.add_child(_make_constant_row(c))
+		col.add_child(_make_constant_row(c))
+	scroll.add_child(col)
+	wrap.add_child(scroll)
 	return wrap
 
 func _make_resource_chip(r: Dictionary) -> Control:
@@ -288,9 +303,13 @@ func _refresh_meta() -> void:
 		var cost: int = GameState.constant_cost_of(id)
 		_constant_buttons[id].text = "Lv %d    %d" % [lvl, cost]
 		_constant_buttons[id].disabled = not GameState.can_buy_constant(id)
+	_supernova_button.disabled = not GameState.can_supernova()
 
 func _on_crunch_pressed() -> void:
 	GameState.crunch()
+
+func _on_supernova_pressed() -> void:
+	GameState.trigger_supernova()
 
 func _on_buy_constant(id: String) -> void:
 	GameState.buy_constant(id)
