@@ -381,6 +381,23 @@ func _test_antimatter_economy() -> void:
 	_check(_approx(EconomyS.antimatter_bonus(0, 0.25), 0.0), "no asymmetry -> no bonus")
 	_check(_approx(EconomyS.antimatter_bonus(2, 0.0), 0.0), "no nudge -> no bonus")
 
+func _test_antimatter_nudge() -> void:
+	var gs = GameStateS.new()
+	gs.init_meta()
+	gs.constants["baryon_asymmetry"] = 4
+	gs.init_state()    # seeds baseline hydrogen = 5 * 4 = 20
+	_check(_approx(gs.resources["hydrogen"], 20.0), "baseline hydrogen from constant")
+	var bonus := gs.apply_antimatter_nudge(0.25)
+	_check(_approx(bonus, 5.0), "nudge bonus = 20 * 0.25 = 5")
+	_check(_approx(gs.resources["hydrogen"], 25.0), "bonus added on top of baseline")
+	# zero asymmetry -> nothing survives, nudge does nothing
+	gs.init_meta()
+	gs.init_state()
+	var b0 := gs.apply_antimatter_nudge(0.25)
+	_check(_approx(b0, 0.0), "no asymmetry -> no nudge bonus")
+	_check(_approx(gs.resources["hydrogen"], 0.0), "hydrogen stays 0")
+	gs.free()
+
 func _run_all() -> void:
 	_test_constants_data()
 	_test_number_format()
@@ -402,3 +419,4 @@ func _run_all() -> void:
 	_test_supernova()
 	_test_exothermic_fusion()
 	_test_antimatter_economy()
+	_test_antimatter_nudge()

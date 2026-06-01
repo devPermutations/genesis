@@ -162,6 +162,12 @@ func trigger_supernova() -> float:
 	supernova_triggered.emit(produced)
 	return produced
 
+func apply_antimatter_nudge(nudge_fraction: float) -> float:
+	var bonus := Economy.antimatter_bonus(int(constants.get("baryon_asymmetry", 0)), nudge_fraction)
+	resources["hydrogen"] += bonus
+	resources_changed.emit()
+	return bonus
+
 func save_game() -> void:
 	_save_to(SAVE_PATH)
 
