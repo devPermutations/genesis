@@ -70,7 +70,7 @@ func start(baryon_level: int) -> void:
 	col.add_child(_readout)
 
 	var hint := Label.new()
-	hint.text = "TAP TO PUSH MATTER"
+	hint.text = "TAP TO PUSH MATTER" if _baryon > 0 else "NO ASYMMETRY YET -- MATTER FULLY ANNIHILATES"
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hint.add_theme_color_override("font_color", CosmicTheme.DIM)
 	hint.add_theme_font_size_override("font_size", 10)
@@ -109,6 +109,7 @@ func _update_bar() -> void:
 	var h := _bar.size.y
 	var front := 0.5
 	if _baryon > 0:
+		# cap at 0.96 so a sliver of antimatter never fully vanishes from the bar
 		front = clampf(0.5 + float(_baryon) * 0.04 + _nudge * 0.5, 0.0, 0.96)
 	_matter.position = Vector2(0, 0)
 	_matter.size = Vector2(w * front, h)
@@ -117,7 +118,7 @@ func _update_bar() -> void:
 	if _baryon == 0:
 		_readout.text = "TOTAL ANNIHILATION -- nothing survives"
 	else:
-		_readout.text = "+%d%% surviving matter" % int(round(_nudge * 100.0))
+		_readout.text = "+%d%% bonus matter" % int(round(_nudge * 100.0))
 
 func _finish() -> void:
 	if not _active:
