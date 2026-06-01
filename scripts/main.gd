@@ -4,6 +4,7 @@ const GameData = preload("res://scripts/game_data.gd")
 const NumberFormat = preload("res://scripts/number_format.gd")
 const GeneratorRow = preload("res://scripts/generator_row.gd")
 const UniverseView = preload("res://scripts/universe_view.gd")
+const AntimatterDuel = preload("res://scripts/antimatter_duel.gd")
 const CosmicTheme = preload("res://scripts/cosmic_theme.gd")
 const SERIF := preload("res://fonts/InstrumentSerif-Regular.ttf")
 const MONO_MED := preload("res://fonts/IBMPlexMono-Medium.ttf")
@@ -27,6 +28,7 @@ var _white: ColorRect
 var _clear_btn: Button
 var _pulse: Tween
 var _igniting := false
+var _dueling := false
 
 func _ready() -> void:
 	theme = CosmicTheme.build()
@@ -35,6 +37,7 @@ func _ready() -> void:
 	GameState.era_advanced.connect(_on_era_advanced)
 	GameState.insight_changed.connect(_refresh_meta)
 	GameState.crunched.connect(func(_g): _refresh_meta())
+	GameState.crunched.connect(func(_g): _play_duel())
 	GameState.supernova_triggered.connect(func(_h): _refresh_meta())
 	_refresh_rows_visibility()
 	_on_resources_changed()
@@ -451,17 +454,35 @@ func _ignite() -> void:
 	# The persistent plasma erupts -- same object, no scene swap, no black flash.
 	_uni.erupt(2.8)
 
-	# Once the universe has formed, the bars rise from invisible to 80%.
-	await get_tree().create_timer(2.2).timeout
+	# As the foam forms, matter and antimatter annihilate -- the duel.
+	await get_tree().create_timer(1.4).timeout
 	if not is_inside_tree():
 		return
+	await _play_duel()
+	if not is_inside_tree():
+		return
+
+	# Once the universe has formed, the bars rise from invisible to 80%.
 	for bar in _bars:
 		bar.visible = true
 		create_tween().tween_property(bar, "modulate:a", 0.8, 1.4)
 
-	await get_tree().create_timer(1.6).timeout
+	await get_tree().create_timer(1.0).timeout
 	if is_instance_valid(_intro):
 		_intro.queue_free()
+
+func _play_duel() -> void:
+	if _dueling:
+		return
+	_dueling = true
+	var duel := AntimatterDuel.new()
+	add_child(duel)
+	duel.start(int(GameState.constants.get("baryon_asymmetry", 0)))
+	var frac: float = await duel.finished
+	GameState.apply_antimatter_nudge(frac)
+	if is_instance_valid(duel):
+		duel.queue_free()
+	_dueling = false
 
 func _on_clear() -> void:
 	GameState.clear_save()
