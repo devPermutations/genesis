@@ -19,11 +19,17 @@ const PANEL_BORDER := Color(1.0, 1.0, 1.0, 0.07)
 
 # Spectral identity per resource — a heat-to-cool-to-heat arc across the ladder.
 const RESOURCE_COLORS := {
-	"energy": Color(1.0, 0.541, 0.239),    # fire
-	"protons": Color(0.29, 0.60, 1.0),     # blue
-	"hydrogen": Color(0.42, 0.86, 0.92),   # cyan
-	"nebula": Color(0.66, 0.50, 1.0),      # violet
-	"heavy": Color(1.0, 0.83, 0.42),       # gold
+	"energy": Color(1.0, 0.541, 0.239),     # fire
+	"quarks": Color(0.85, 0.30, 0.45),      # hot magenta
+	"hydrogen": Color(0.42, 0.86, 0.92),    # cyan
+	"helium": Color(0.55, 0.78, 1.0),       # pale blue
+	"carbon": Color(0.52, 0.56, 0.62),      # graphite
+	"oxygen": Color(0.40, 0.70, 1.0),       # sky blue
+	"neon": Color(1.0, 0.45, 0.55),         # neon red
+	"magnesium": Color(0.78, 0.85, 0.55),   # pale green
+	"silicon": Color(0.72, 0.64, 0.50),     # sand
+	"iron": Color(0.80, 0.50, 0.40),        # rust
+	"heavy": Color(1.0, 0.83, 0.42),        # gold
 }
 
 static func resource_color(id: String) -> Color:

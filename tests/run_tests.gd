@@ -254,6 +254,37 @@ func _test_save_load_meta() -> void:
 	if d:
 		d.remove("test_meta_tmp.json")
 
+func _test_chain_data() -> void:
+	_check(GameDataS.RESOURCES.size() == 11, "eleven resource tiers")
+	_check(GameDataS.get_resource("silicon")["name"] == "Silicon", "silicon tier exists")
+	_check(GameDataS.get_resource("iron")["name"] == "Iron", "iron tier exists")
+	_check(GameDataS.get_resource("protons").is_empty(), "old protons tier removed")
+	_check(GameDataS.get_resource("nebula").is_empty(), "old nebula tier removed")
+	_check(GameDataS.ERAS.size() == 5, "still five eras")
+	_check(GameDataS.get_era(1)["advance_resource"] == "quarks", "era 1 gates on quarks")
+	_check(GameDataS.get_era(2)["advance_resource"] == "helium", "era 2 gates on helium")
+	_check(GameDataS.get_era(3)["advance_resource"] == "silicon", "era 3 gates on silicon")
+	_check(GameDataS.get_era(3)["name"] == "Stellar Fusion", "era 3 renamed")
+	_check(GameDataS.get_era(4)["advance_resource"] == "", "era 4 terminal")
+	_check(GameDataS.get_generator("fluctuation")["consumes"] == "", "base producer is additive")
+	_check(GameDataS.get_generator("quark_field")["consumes"] == "", "quark field is additive")
+	_check(GameDataS.get_generator("helium_fuser")["consumes"] == "hydrogen", "helium fuses from hydrogen")
+	_check(GameDataS.get_generator("iron_fuser")["consumes"] == "silicon", "iron fuses from silicon")
+	_check(GameDataS.get_generator("iron_fuser")["produces"] == "iron", "iron fuser tops the chain")
+	var res_ids := []
+	for r in GameDataS.RESOURCES:
+		res_ids.append(r["id"])
+	var ok := true
+	for g in GameDataS.GENERATORS:
+		var c: String = g.get("consumes", "")
+		if c != "" and not (c in res_ids):
+			ok = false
+		if not (g["produces"] in res_ids) or not (g["cost_resource"] in res_ids):
+			ok = false
+	_check(ok, "all generator produces/consumes/cost reference valid tiers")
+	_check(GameDataS.SUPERNOVA_MIN_IRON > 0.0, "supernova has a minimum iron threshold")
+	_check(GameDataS.SUPERNOVA_YIELD > 0.0, "supernova has a heavy yield")
+
 func _run_all() -> void:
 	_test_constants_data()
 	_test_number_format()
@@ -269,3 +300,4 @@ func _run_all() -> void:
 	_test_clear_save_resets_meta()
 	_test_crunch_and_constants()
 	_test_save_load_meta()
+	_test_chain_data()

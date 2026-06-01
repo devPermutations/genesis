@@ -1,31 +1,45 @@
 const RESOURCES := [
 	{"id": "energy", "name": "Energy"},
-	{"id": "protons", "name": "Protons"},
+	{"id": "quarks", "name": "Quarks"},
 	{"id": "hydrogen", "name": "Hydrogen"},
-	{"id": "nebula", "name": "Nebula Mass"},
+	{"id": "helium", "name": "Helium"},
+	{"id": "carbon", "name": "Carbon"},
+	{"id": "oxygen", "name": "Oxygen"},
+	{"id": "neon", "name": "Neon"},
+	{"id": "magnesium", "name": "Magnesium"},
+	{"id": "silicon", "name": "Silicon"},
+	{"id": "iron", "name": "Iron"},
 	{"id": "heavy", "name": "Heavy Elements"},
 ]
 
 const ERAS := [
 	{"id": 0, "name": "Big Bang", "visual": "bigbang", "advance_resource": "energy", "advance_amount": 500.0},
-	{"id": 1, "name": "Particle Soup", "visual": "particles", "advance_resource": "protons", "advance_amount": 150.0},
-	{"id": 2, "name": "First Atoms", "visual": "atoms", "advance_resource": "hydrogen", "advance_amount": 150.0},
-	{"id": 3, "name": "Gas Clouds", "visual": "clouds", "advance_resource": "nebula", "advance_amount": 150.0},
-	{"id": 4, "name": "First Stars", "visual": "stars", "advance_resource": "", "advance_amount": 0.0},
+	{"id": 1, "name": "Particle Soup", "visual": "particles", "advance_resource": "quarks", "advance_amount": 150.0},
+	{"id": 2, "name": "First Atoms", "visual": "atoms", "advance_resource": "helium", "advance_amount": 150.0},
+	{"id": 3, "name": "Stellar Fusion", "visual": "clouds", "advance_resource": "silicon", "advance_amount": 100.0},
+	{"id": 4, "name": "Supernova", "visual": "stars", "advance_resource": "", "advance_amount": 0.0},
 ]
 
 const GENERATORS := [
-	{"id": "fluctuation", "name": "Quantum Fluctuation", "era": 0, "cost_resource": "energy", "base_cost": 10.0, "cost_growth": 1.15, "produces": "energy", "base_rate": 0.2},
-	{"id": "inflation", "name": "Inflation Field", "era": 0, "cost_resource": "energy", "base_cost": 120.0, "cost_growth": 1.16, "produces": "energy", "base_rate": 1.5},
-	{"id": "quark", "name": "Quark Field", "era": 1, "cost_resource": "energy", "base_cost": 200.0, "cost_growth": 1.15, "produces": "protons", "base_rate": 0.1},
-	{"id": "baryon", "name": "Baryogenesis", "era": 1, "cost_resource": "energy", "base_cost": 1500.0, "cost_growth": 1.17, "produces": "protons", "base_rate": 1.0},
-	{"id": "nucleo", "name": "Nucleosynthesis", "era": 2, "cost_resource": "energy", "base_cost": 2000.0, "cost_growth": 1.16, "produces": "hydrogen", "base_rate": 0.1},
-	{"id": "recomb", "name": "Recombination", "era": 2, "cost_resource": "energy", "base_cost": 12000.0, "cost_growth": 1.18, "produces": "hydrogen", "base_rate": 0.8},
-	{"id": "cloud", "name": "Molecular Cloud", "era": 3, "cost_resource": "energy", "base_cost": 20000.0, "cost_growth": 1.16, "produces": "nebula", "base_rate": 0.1},
-	{"id": "collapse", "name": "Gravitational Collapse", "era": 3, "cost_resource": "energy", "base_cost": 120000.0, "cost_growth": 1.18, "produces": "nebula", "base_rate": 0.7},
-	{"id": "protostar", "name": "Protostar", "era": 4, "cost_resource": "energy", "base_cost": 200000.0, "cost_growth": 1.16, "produces": "heavy", "base_rate": 0.1},
-	{"id": "fusion", "name": "Stellar Fusion", "era": 4, "cost_resource": "energy", "base_cost": 1200000.0, "cost_growth": 1.18, "produces": "heavy", "base_rate": 0.6},
+	# Base energy producers (additive)
+	{"id": "fluctuation", "name": "Quantum Fluctuation", "era": 0, "cost_resource": "energy", "base_cost": 10.0, "cost_growth": 1.15, "produces": "energy", "consumes": "", "base_rate": 0.2},
+	{"id": "inflation", "name": "Inflation Field", "era": 0, "cost_resource": "energy", "base_cost": 120.0, "cost_growth": 1.16, "produces": "energy", "consumes": "", "base_rate": 1.5},
+	# Additive matter producers
+	{"id": "quark_field", "name": "Quark Field", "era": 1, "cost_resource": "energy", "base_cost": 200.0, "cost_growth": 1.15, "produces": "quarks", "consumes": "", "base_rate": 0.5},
+	{"id": "hydrogen_well", "name": "Hydrogen Well", "era": 2, "cost_resource": "energy", "base_cost": 2000.0, "cost_growth": 1.16, "produces": "hydrogen", "consumes": "", "base_rate": 0.5},
+	# Fusion converters (consume the rung below). LISTED IN ASCENDING TIER ORDER --
+	# game_state.tick relies on this to process them highest-first.
+	{"id": "helium_fuser", "name": "Helium Fuser", "era": 2, "cost_resource": "energy", "base_cost": 5000.0, "cost_growth": 1.17, "produces": "helium", "consumes": "hydrogen", "base_rate": 0.4},
+	{"id": "carbon_fuser", "name": "Carbon Fuser", "era": 3, "cost_resource": "energy", "base_cost": 20000.0, "cost_growth": 1.17, "produces": "carbon", "consumes": "helium", "base_rate": 0.35},
+	{"id": "oxygen_fuser", "name": "Oxygen Fuser", "era": 3, "cost_resource": "energy", "base_cost": 60000.0, "cost_growth": 1.17, "produces": "oxygen", "consumes": "carbon", "base_rate": 0.3},
+	{"id": "neon_fuser", "name": "Neon Fuser", "era": 3, "cost_resource": "energy", "base_cost": 180000.0, "cost_growth": 1.18, "produces": "neon", "consumes": "oxygen", "base_rate": 0.28},
+	{"id": "magnesium_fuser", "name": "Magnesium Fuser", "era": 3, "cost_resource": "energy", "base_cost": 500000.0, "cost_growth": 1.18, "produces": "magnesium", "consumes": "neon", "base_rate": 0.26},
+	{"id": "silicon_fuser", "name": "Silicon Fuser", "era": 3, "cost_resource": "energy", "base_cost": 1500000.0, "cost_growth": 1.18, "produces": "silicon", "consumes": "magnesium", "base_rate": 0.24},
+	{"id": "iron_fuser", "name": "Iron Fuser", "era": 3, "cost_resource": "energy", "base_cost": 5000000.0, "cost_growth": 1.19, "produces": "iron", "consumes": "silicon", "base_rate": 0.2},
 ]
+
+const SUPERNOVA_MIN_IRON := 50.0   # iron needed before a detonation is allowed
+const SUPERNOVA_YIELD := 0.5       # heavy elements produced per iron consumed
 
 const CONSTANTS := [
 	{"id": "baryon_asymmetry", "name": "Baryon Asymmetry", "desc": "More matter survives annihilation, seeding each new universe with Hydrogen.", "base_cost": 2, "cost_growth": 2},
