@@ -342,6 +342,8 @@ func _test_supernova() -> void:
 	gs.init_meta()
 	gs.init_state()
 	_check(gs.can_supernova() == false, "no iron -> cannot supernova")
+	gs.resources["iron"] = GameDataS.SUPERNOVA_MIN_IRON
+	_check(gs.can_supernova() == true, "exactly at threshold -> can supernova")
 	gs.resources["iron"] = 100.0
 	_check(gs.can_supernova() == true, "enough iron -> can supernova")
 	var produced := gs.trigger_supernova()
