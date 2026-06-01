@@ -307,6 +307,36 @@ func _test_chain_economy() -> void:
 	_check(_approx(EconomyS.supernova_heavy(100.0, 0.5), 50.0), "100 iron -> 50 heavy")
 	_check(_approx(EconomyS.supernova_heavy(0.0, 0.5), 0.0), "no iron -> 0 heavy")
 
+func _test_fusion_tick() -> void:
+	var gs = GameStateS.new()
+	gs.init_meta()
+	gs.init_state()
+	gs.resources["hydrogen"] = 100.0
+	gs.owned["helium_fuser"] = 10        # 0.4 * 10 = 4.0/s
+	gs.tick(1.0)
+	_check(_approx(gs.resources["hydrogen"], 96.0), "helium fuser consumed 4 hydrogen")
+	_check(_approx(gs.resources["helium"], 4.0), "helium fuser produced 4 helium")
+	gs.init_state()
+	gs.resources["hydrogen"] = 2.0
+	gs.owned["helium_fuser"] = 10
+	gs.tick(1.0)
+	_check(_approx(gs.resources["hydrogen"], 0.0), "consumed only what was available")
+	_check(_approx(gs.resources["helium"], 2.0), "produced only what input allowed")
+	gs.init_state()
+	gs.resources["hydrogen"] = 100.0
+	gs.owned["helium_fuser"] = 10
+	gs.owned["carbon_fuser"] = 10
+	gs.tick(1.0)
+	_check(_approx(gs.resources["helium"], 4.0), "helium made on tick 1")
+	_check(_approx(gs.resources["carbon"], 0.0), "carbon waits (processed before helium existed)")
+	gs.tick(1.0)
+	_check(gs.resources["carbon"] > 0.0, "carbon flows on tick 2")
+	gs.init_state()
+	gs.owned["quark_field"] = 4          # 0.5 * 4 = 2.0/s, additive
+	gs.tick(1.0)
+	_check(_approx(gs.resources["quarks"], 2.0), "additive quark field produces quarks")
+	gs.free()
+
 func _run_all() -> void:
 	_test_constants_data()
 	_test_number_format()
@@ -324,3 +354,4 @@ func _run_all() -> void:
 	_test_save_load_meta()
 	_test_chain_data()
 	_test_chain_economy()
+	_test_fusion_tick()

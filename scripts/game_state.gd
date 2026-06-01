@@ -60,10 +60,26 @@ func _process(delta: float) -> void:
 func tick(delta: float) -> void:
 	var mult := Economy.output_multiplier(int(constants.get("primordial_density", 0)))
 	resources["energy"] += BASE_ENERGY_RATE * mult * delta
+	# Additive producers (base energy + raw matter) add their tier directly.
 	for g in GameData.GENERATORS:
 		var n: int = owned[g["id"]]
-		if n > 0:
+		if n > 0 and g["consumes"] == "":
 			resources[g["produces"]] += Economy.generator_output(g["base_rate"], n) * mult * delta
+	# Fusion converters consume the rung below. Process highest tier first (the
+	# converters are listed ascending, so iterate in reverse) so matter climbs
+	# one rung per tick instead of racing the whole ladder in a single frame.
+	var fusion: Array = []
+	for g in GameData.GENERATORS:
+		if g["consumes"] != "":
+			fusion.append(g)
+	for i in range(fusion.size() - 1, -1, -1):
+		var g: Dictionary = fusion[i]
+		var n: int = owned[g["id"]]
+		if n == 0:
+			continue
+		var moved := Economy.convert_amount(g["base_rate"], n, resources[g["consumes"]], delta, mult)
+		resources[g["consumes"]] -= moved
+		resources[g["produces"]] += moved
 	resources_changed.emit()
 
 func cost_of(generator_id: String) -> float:
