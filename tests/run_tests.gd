@@ -357,6 +357,21 @@ func _test_supernova() -> void:
 	_check(_approx(gs.resources["heavy"], 50.0), "heavy unchanged below threshold")
 	gs.free()
 
+func _test_exothermic_fusion() -> void:
+	var gs = GameStateS.new()
+	gs.init_meta()
+	gs.init_state()
+	gs.resources["hydrogen"] = 100.0
+	gs.resources["energy"] = 0.0
+	gs.owned["helium_fuser"] = 10        # fuses 0.4 * 10 = 4 hydrogen/s
+	gs.tick(1.0)
+	var epf: float = GameDataS.get_generator("helium_fuser")["energy_per_fusion"]
+	# energy = baseline 0.5 + fusion byproduct (4 fused * energy_per_fusion)
+	_check(_approx(gs.resources["energy"], 0.5 + 4.0 * epf), "fusion releases an energy byproduct")
+	_check(epf > 0.0, "helium fusion is exothermic")
+	_check(GameDataS.get_generator("iron_fuser")["energy_per_fusion"] < epf, "fusion yield falls up the ladder toward iron")
+	gs.free()
+
 func _run_all() -> void:
 	_test_constants_data()
 	_test_number_format()
@@ -376,3 +391,4 @@ func _run_all() -> void:
 	_test_chain_economy()
 	_test_fusion_tick()
 	_test_supernova()
+	_test_exothermic_fusion()

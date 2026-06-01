@@ -81,6 +81,9 @@ func tick(delta: float) -> void:
 		var moved := Economy.convert_amount(g["base_rate"], n, resources[g["consumes"]], delta, mult)
 		resources[g["consumes"]] -= moved
 		resources[g["produces"]] += moved
+		# Fusion is exothermic -- it pumps energy back, the feedback that lets the
+		# economy outrun exponential costs (and trails off toward the iron wall).
+		resources["energy"] += moved * float(g.get("energy_per_fusion", 0.0))
 	resources_changed.emit()
 
 func cost_of(generator_id: String) -> float:
